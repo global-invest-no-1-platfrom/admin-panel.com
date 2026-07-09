@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Global invest PLATFORM - Company Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #0d47a1;
+            --secondary: #1565c0;
+            --accent: #2979ff;
+            --bg: #f0f2f5;
+            --white: #ffffff;
+            --text: #1a237e;
+            --gray: #757575;
+            --success: #00c853;
+            --warning: #ffb300;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #222; color: #f5f5f5; overflow-x: hidden; }
+        .hidden { display: none !important; }
+
+        /* AUTH ACCESS LAYOUT */
+        .auth-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, #111, #333); }
+        .auth-box { background: white; width: 100%; max-width: 400px; padding: 30px 20px; border-radius: 20px; box-shadow: 0 15px 30px rgba(0,0,0,0.5); text-align: center; color: #333; }
+        .auth-box h2 { color: var(--primary); margin-bottom: 20px; font-weight: 800; }
+
+        /* ADMIN CONTENT LAYOUT */
+        .admin-card { background: white; margin: 10px; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); color:#333; }
+        .user-row { background: #f9f9f9; padding: 10px; margin-bottom: 10px; border-radius: 8px; border-left: 4px solid var(--primary); color: #333; }
+        
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { display: block; font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+        .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 14px; border-radius: 12px; border: 1.5px solid #eee; outline: none; transition: 0.3s; font-size:14px; background:#f8f9fa; color: #333; }
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color: var(--primary); background:white; }
+        
+        .btn-primary { background: var(--secondary); color: white; width: 100%; padding: 15px; border: none; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-danger { background: #e53935; color: white; width: 100%; padding: 12px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; }
+
+        /* ADVANCED ADMIN NAVIGATION */
+        .admin-nav { display: flex; overflow-x: auto; background: #111; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid #333; }
+        .admin-nav-item { flex: 1; min-width: 80px; text-align: center; color: white; padding: 15px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .admin-nav-item.active { background: #e53935; color: white; }
+        .admin-tab-content { display: none; }
+        .admin-tab-content.active { display: block; }
+        
+        .stat-box { background: #333; color: white; padding: 15px; border-radius: 10px; text-align: center; margin-bottom: 10px; }
+        .stat-box h2 { color: #58e596; margin-top: 5px; }
+        .badge { padding: 4px 8px; border-radius: 8px; font-size: 10px; font-weight: 700; color: white; }
+        
+        #loader { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index: 9999; display:flex; align-items:center; justify-content:center; flex-direction:column; color:var(--accent); font-weight:bold; }
+    </style>
+</head>
+<body>
+
+    <div id="loader" class="hidden"><i class="fa-solid fa-spinner fa-spin fa-3x" style="margin-bottom:10px;"></i><p>Processing action...</p></div>
+
+    <!-- ================= STANDALONE SECURITY KEY LOGIN SCREEN ================= -->
+    <div id="loginPage" class="auth-container">
+        <div class="auth-box">
+            <h2>company dashboard</h2>
+            <p style="font-size:12px; color:#666; margin-bottom:20px;">Enter verification security key to unlock.</p>
+            <div class="input-group">
+                <input type="password" id="adminPassKey" placeholder="Enter Security Key" style="text-align:center; font-weight:bold; letter-spacing:1.5px;">
+            </div>
+            <button class="btn-primary" onclick="verifyAdminAccess()">UNLOCK SECURELY</button>
+        </div>
+    </div>
+
+    <!-- ================= MAIN ADMIN WORKSPACE ================= -->
+    <div id="adminPage" class="hidden" style="min-height:100vh; padding-bottom:50px;">
+        <div style="background:#111; padding:20px; text-align:center; color:white; border-bottom:1px solid #333;">
+            <h2><i class="fa-solid fa-user-secret" style="color:#e53935;"></i> company dashboard</h2>
+            <button onclick="lockAdminDashboard()" style="margin-top:10px; padding:6px 18px; background:white; color:black; border:none; border-radius:5px; font-weight:bold; cursor:pointer;"><i class="fa-solid fa-lock"></i> Lock Board</button>
+        </div>
+
+        <div class="admin-nav">
+            <div class="admin-nav-item active" onclick="switchAdminTab('adm-dash', this)">Dashboard</div>
+            <div class="admin-nav-item" onclick="switchAdminTab('adm-depo', this)">Deposits</div>
+            <div class="admin-nav-item" onclick="switchAdminTab('adm-with', this)">Withdraws</div>
+            <div class="admin-nav-item" onclick="switchAdminTab('adm-user', this)">Users</div>
+            <div class="admin-nav-item" onclick="switchAdminTab('adm-plans', this)">Plans</div>
+            <div class="admin-nav-item" onclick="switchAdminTab('adm-set', this)">Settings</div>
+        </div>
+
+        <!-- TAB 1: DASHBOARD STATS -->
+        <div id="adm-dash" class="admin-tab-content active" style="padding:15px;">
+            <div class="stat-box"><h4>Total Users</h4><h2 id="st_users">0</h2></div>
+            <div class="stat-box"><h4>Total Member Balances</h4><h2 id="st_bal">Rs 0</h2></div>
+            <div class="stat-box"><h4>Total Investments</h4><h2 id="st_inv">Rs 0</h2></div>
+            <div class="stat-box"><h4>Pending Withdrawals</h4><h2 id="st_pwith" style="color:#ffb300;">Rs 0</h2></div>
+        </div>
+
+        <!-- TAB 2: DEPOSITS -->
+        <div id="adm-depo" class="admin-tab-content" style="padding:10px;">
+            <h3 style="margin:10px 0; color:#00c853;"><i class="fa-solid fa-money-bill-transfer"></i> Pending Deposits</h3>
+            <div id="adminPendingDeposits" style="font-size:12px;">Loading...</div>
+        </div>
+
+        <!-- TAB 3: WITHDRAWALS -->
+        <div id="adm-with" class="admin-tab-content" style="padding:10px;">
+            <h3 style="margin:10px 0; color:#e53935;"><i class="fa-solid fa-building-columns"></i> Pending Withdrawals</h3>
+            <div id="adminPendingWithdraws" style="font-size:12px;">Loading...</div>
+        </div>
+
+        <!-- TAB 4: USER MANAGEMENT -->
+        <div id="adm-user" class="admin-tab-content" style="padding:10px;">
+            <h3 style="margin:10px 0; color:white;">User Management</h3>
+            <div id="adminUserList" style="font-size:12px;">Loading Users...</div>
+        </div>
+
+        <!-- TAB 5: PLANS LIST & EDIT MANAGEMENT [1] -->
+        <div id="adm-plans" class="admin-tab-content" style="padding:10px;">
+            <h3 style="margin:10px 0; color:white;"><i class="fa-solid fa-layer-group"></i> Manage Investment Packages</h3>
+            <div id="adminPlansList" style="font-size:12px;">Loading plans list...</div>
+        </div>
+        
+        <!-- TAB 6: SETTINGS -->
+        <div id="adm-set" class="admin-tab-content" style="padding:10px;">
+            
+            <!-- Dynamic Payment Method Configuration Card -->
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px; color:var(--primary);"><i class="fa-solid fa-credit-card"></i> Edit Payment Account</h3>
+                <p style="font-size:11px; margin-bottom:10px; color:#555;">Deposit page par show hone wala account yahan se tabdeel karein.</p>
+                <div class="input-group"><label>Account Category Label</label><input type="text" id="admPayMethod" placeholder="EASYPAISA ACCOUNT IBAN"></div>
+                <div class="input-group"><label>Account Number / IBAN</label><input type="text" id="admPayNumber" placeholder="PK36TMFB0000000050698679"></div>
+                <div class="input-group"><label>Account Holder Name</label><input type="text" id="admPayName" placeholder="M Aslam"></div>
+                <button class="btn-primary" onclick="savePaymentSettings()">Save Payment details</button>
+            </div>
+
+            <!-- Dynamic Referral Commission Config Card -->
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px; color:var(--warning);"><i class="fa-solid fa-gift"></i> referral commission rate</h3>
+                <p style="font-size:11px; margin-bottom:10px; color:#555;">Default commission is 6%.</p>
+                <div class="input-group"><label>Commission Rate (%)</label><input type="number" id="admCommission" placeholder="6"></div>
+                <button class="btn-primary" onclick="saveCommissionSettings()">Save Commission Rate</button>
+            </div>
+
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px; color:var(--primary);"><i class="fa-solid fa-bell" style="color:var(--primary);"></i> Edit Rulebook notification </h3>
+                <p style="font-size:11px; margin-bottom:10px; color:#555;">Update the notification that users see.</p>
+                <div class="input-group"><label> Title</label><input type="text" id="admRbTitle" placeholder=". NOTIFICATION"></div>
+                <div class="input-group"><label>notification Subtitle</label><input type="text" id="admRbSubtitle" placeholder=" RULEBOOK FROM OFFICIAL"></div>
+                <div class="input-group">
+                    <label>Rules </label>
+                    <textarea id="admRbRules" rows="6" placeholder="1. Rule one&#10;2. Rule two&#10;3. Rule three"></textarea>
+                </div>
+                <div class="input-group">
+                    <label>Notification Share Link</label>
+                    <input type="text" id="admRbLink" placeholder="https://t.me/yourgroup">
+                </div>
+                <button class="btn-primary" onclick="saveRulebookSettings()">Save Rulebook</button>
+            </div>
+
+            <!-- DYNAMIC CAP SYSTEM CONFIGURATIONS IN ADMIN PANEL WITH 1-8 AND 1-12 VALIDATIONS [1] -->
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px; color:var(--accent);"><i class="fa-solid fa-cubes"></i> CAP Earning Settings</h3>
+                <p style="font-size:11px; margin-bottom:10px; color:#555;">Simple (1 to 8) aur Ultra (1 to 12) ke pools aur group timers ko live update karein [1].</p>
+                <div class="input-group">
+                    <label>Simple Earn Pool Size 1 to 8</label>
+                    <input type="number" id="admCapSimpleSize" min="1" max="8" placeholder="4">
+                </div>
+                <div class="input-group">
+                    <label>Ultra Earn Pool Size 1 to 12</label>
+                    <input type="number" id="admCapUltraSize" min="1" max="12" placeholder="6">
+                </div>
+                <div class="input-group">
+                    <label>Timer Duration Value</label>
+                    <input type="number" id="admCapTimerValue" min="1" placeholder="48">
+                </div>
+                <div class="input-group">
+                    <label>Timer Unit</label>
+                    <select id="admCapTimerUnit">
+                        <option value="hours">Hours</option>
+                        <option value="minutes">Minutes</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="saveCapAdminSettings()">Save CAP Settings</button>
+            </div>
+
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px;">Social App Links </h3>
+                <div class="input-group"><label>WhatsApp Link</label><input type="text" id="admWA" placeholder="https://chat.whatsapp.com/..."></div>
+                <div class="input-group"><label>Facebook Link</label><input type="text" id="admFB" placeholder="https://facebook.com/..."></div>
+                <div class="input-group"><label>Instagram Link</label><input type="text" id="admInsta" placeholder="https://instagram.com/..."></div>
+                <div class="input-group"><label>Website Link</label><input type="text" id="admWeb" placeholder="https://..."></div>
+                
+                <hr style="margin:15px 0; border:1px solid #eee;">
+                <h3 style="margin-bottom:10px;">Withdrawal Rules</h3>
+                <div class="input-group"><label>Withdraw Active Team Condition</label><input type="number" id="admWithCond" placeholder="5"></div>
+                
+                <button class="btn-primary" onclick="saveAdminSettings()">Save App Settings</button>
+                
+                <hr style="margin:15px 0; border:1px solid #eee;">
+                <h3 style="color:#e53935; margin-bottom:10px;"><i class="fa-solid fa-ban"></i> Stop Global Earnings</h3>
+                <div class="input-group">
+                    <select id="admStopEarn">
+                        <option value="false">Earnings ACTIVE </option>
+                        <option value="true">Earnings STOPPED </option>
+                    </select>
+                </div>
+                <div class="input-group"><label>Reason for Stopping</label><input type="text" id="admStopReason" placeholder="System Upgrading..."></div>
+                <button class="btn-danger" onclick="saveEarningStatus()">Update Earning Status</button>
+            </div>
+
+            <!-- Global Credit Score Adjustor -->
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px; color:var(--accent);"><i class="fa-solid fa-gauge-high"></i> Global Credit Score Adjustor</h3>
+                <p style="font-size:11px; margin-bottom:10px; color:#555;">Duniya bhar ke sabhi users ka credit score badhane ya ghatane ke liye (+) ya (-) amount likhen.</p>
+                <div class="input-group"><input type="number" step="any" id="admGlobalCsAmt" placeholder="Example: 10 or -15"></div>
+                <button class="btn-primary" onclick="adjustGlobalCreditScore()">APPLY TO ALL USERS</button>
+            </div>
+
+            <!-- Create Promo Code -->
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px;">Create Promo Code</h3>
+                <div class="input-group"><input type="text" id="admPromoCode" placeholder="Code Name "></div>
+                <div class="input-group"><input type="number" id="admPromoAmt" placeholder="Reward Amount"></div>
+                <button class="btn-primary" onclick="adminCreatePromo()">Generate Promo</button>
+            </div>
+
+            <!-- Create CSP System Tool -->
+            <div class="admin-card">
+                <h3 style="margin-bottom:10px; color:var(--primary);"><i class="fa-solid fa-key"></i> Create CSP </h3>
+                <div class="input-group"><input type="text" id="admCspCode" placeholder="CSP CODE NAME"></div>
+                <div class="input-group"><input type="number" id="admCspAmt" placeholder="Credit Score Amount to Add "></div>
+                <div class="input-group"><input type="number" id="admCspExpiry" placeholder="Expiry time in Hours"></div>
+                <button class="btn-primary" onclick="adminCreateCSP()">GENERATE CSP CODE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= FIREBASE APPLICATION LOGIC ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get, onValue, update, push } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCRfMjCHJWBpXeYCVAM1hfkuzwWN6mnvcM",
+            authDomain: "pro-earning-1.firebaseapp.com",
+            projectId: "pro-earning-1",
+            storageBucket: "pro-earning-1.firebasestorage.app",
+            messagingSenderId: "791435714626",
+            appId: "1:791435714626:web:734260f54bffc6e7814ddb",
+            databaseURL: "https://pro-earning-1-default-rtdb.firebaseio.com"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let globalSettings = {};
+        let allUsersCache = {};
+
+        // Static fallback packages list [1]
+        const defaultPlans = [
+            {name: "VIP 1", price: 1200, daily: 45, total: 2475, isPopular: false},
+            {name: "VIP 2", price: 2500, daily: 85, total: 4675, isPopular: false},
+            {name: "VIP 3", price: 7500, daily: 240, total: 13200, isPopular: false},
+            {name: "VIP 4", price: 16000, daily: 440, total: 24200, isPopular: true},
+            {name: "VIP 5", price: 33000, daily: 800, total: 44000, isPopular: false},
+            {name: "VIP 6", price: 65000, daily: 1600, total: 88000, isPopular: false},
+            {name: "VIP 7", price: 95000, daily: 2300, total: 126500, isPopular: false},
+            {name: "VIP 8", price: 120000, daily: 2800, total: 154000, isPopular: false},
+            {name: "VIP 9", price: 160000, daily: 3900, total: 214500, isPopular: false},
+            {name: "VIP 10", price: 190000, daily: 5699, total: 313445, isPopular: false},
+            {name: "VIP 11", price: 250000, daily: 6999, total: 384945, isPopular: false}
+        ];
+        let currentPlans = [];
+
+        const loader = document.getElementById('loader');
+
+        // Verify Key Unlock Access
+        window.verifyAdminAccess = () => {
+            const passcode = document.getElementById('adminPassKey').value.trim();
+            if (passcode === 'SAMIKHAN445') {
+                sessionStorage.setItem('admin_unlocked', 'true');
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('adminPage').classList.remove('hidden');
+                openAdminPanel();
+            } else {
+                alert("Incorrect Security Verification Key!");
+            }
+        };
+
+        window.lockAdminDashboard = () => {
+            sessionStorage.removeItem('admin_unlocked');
+            document.getElementById('adminPassKey').value = '';
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+        };
+
+        // Automatic session integrity verification
+        window.onload = () => {
+            if (sessionStorage.getItem('admin_unlocked') === 'true') {
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('adminPage').classList.remove('hidden');
+                openAdminPanel();
+            }
+        };
+
+        // ADMIN GENERAL PANEL LOGIC
+        window.switchAdminTab = (tabId, el) => {
+            document.querySelectorAll('.admin-tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.admin-nav-item').forEach(l => l.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            el.classList.add('active');
+        };
+
+        // Dynamic Global Settings synchronizer
+        onValue(ref(db, 'settings'), (snap) => {
+            if(snap.exists()) {
+                globalSettings = snap.val();
+
+                // Advanced database merge check prevents array element gaps from breaking the interface [1].
+                let rawPlans = globalSettings.plans || {};
+                currentPlans = [];
+                for (let i = 0; i < defaultPlans.length; i++) {
+                    if (rawPlans && rawPlans[i]) {
+                        currentPlans.push(rawPlans[i]);
+                    } else {
+                        currentPlans.push(defaultPlans[i]);
+                    }
+                }
+            }
+        });
+
+        window.openAdminPanel = async () => {
+            loader.classList.remove('hidden');
+            try {
+                // Fetch dynamic metadata settings
+                document.getElementById('admWA').value = globalSettings.whatsapp || "";
+                document.getElementById('admFB').value = globalSettings.facebook || "";
+                document.getElementById('admInsta').value = globalSettings.instagram || "";
+                document.getElementById('admWeb').value = globalSettings.website || "";
+                
+                document.getElementById('admWithCond').value = globalSettings.withdrawCondition || 5;
+                document.getElementById('admStopEarn').value = globalSettings.earningStopped || "false";
+                document.getElementById('admStopReason').value = globalSettings.earningStopReason || "";
+                
+                // Populate dynamic bank details
+                let pay = globalSettings.payment || { method: "EASYPAISA ACCOUNT IBAN", number: "PK36TMFB0000000050698679", name: "M Aslam" };
+                document.getElementById('admPayMethod').value = pay.method || "";
+                document.getElementById('admPayNumber').value = pay.number || "";
+                document.getElementById('admPayName').value = pay.name || "";
+
+                // Populate dynamic referral rate
+                document.getElementById('admCommission').value = globalSettings.commission !== undefined ? globalSettings.commission : 6;
+
+                // Set Rulebook metadata values
+                let rb = globalSettings.rulebook || {};
+                document.getElementById('admRbTitle').value = rb.title || "NOTIFICATION";
+                document.getElementById('admRbSubtitle').value = rb.subtitle || "RULEBOOK : FROM Global invest PLATFORM OFFICIAL";
+                document.getElementById('admRbRules').value = rb.rules || "1. Do not use third party payment.\n2. Invite 5 friends to withdraw.\n3. Daily withdrawal limit 3 times.";
+                document.getElementById('admRbLink').value = rb.link || "";
+
+                // Populate CAP values
+                let capSet = globalSettings.cap_settings || {};
+                document.getElementById('admCapSimpleSize').value = capSet.simpleSize || 4;
+                document.getElementById('admCapUltraSize').value = capSet.ultraSize || 6;
+                let durationMinutes = capSet.durationMinutes || 2880;
+                if (durationMinutes % 60 === 0) {
+                    document.getElementById('admCapTimerValue').value = durationMinutes / 60;
+                    document.getElementById('admCapTimerUnit').value = 'hours';
+                } else {
+                    document.getElementById('admCapTimerValue').value = durationMinutes;
+                    document.getElementById('admCapTimerUnit').value = 'minutes';
+                }
+
+                // Cache all user profiles for immediate lookup mapping
+                const uSnap = await get(ref(db, 'users'));
+                allUsersCache = uSnap.val() || {};
+
+                loadAdminUsers();
+                loadAdminDeposits();
+                loadAdminWithdraws();
+                loadAdminPlans();
+            } catch(e) {
+                console.error("Open Panel Sync Error: ", e);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        // PLANS & INVESTMENT PACKAGES EDITOR TOOL [1]
+        window.loadAdminPlans = () => {
+            const list = document.getElementById('adminPlansList');
+            list.innerHTML = '';
+            
+            currentPlans.forEach((p, index) => {
+                list.innerHTML += `
+                    <div class="admin-card" style="margin-bottom:15px; border-left: 4px solid var(--accent);">
+                        <h4 style="color:var(--primary); margin-bottom:10px;">Edit ${p.name}</h4>
+                        <div class="input-group">
+                            <label>Plan Name</label>
+                            <input type="text" id="admPlanName_${index}" value="${p.name}">
+                        </div>
+                        <div class="input-group">
+                            <label>Plan Price (Rs)</label>
+                            <input type="number" id="admPlanPrice_${index}" value="${p.price}">
+                        </div>
+                        <div class="input-group">
+                            <label>Daily Profit (Rs)</label>
+                            <input type="number" id="admPlanDaily_${index}" value="${p.daily}">
+                        </div>
+                        <div class="input-group">
+                            <label>Total Profit (Rs)</label>
+                            <input type="number" id="admPlanTotal_${index}" value="${p.total || (p.daily * 55)}">
+                        </div>
+                        <div class="input-group">
+                            <label>Status Tag</label>
+                            <select id="admPlanPopular_${index}">
+                                <option value="false" ${!p.isPopular ? 'selected' : ''}>Standard</option>
+                                <option value="true" ${p.isPopular ? 'selected' : ''}>Popular 🔥</option>
+                            </select>
+                        </div>
+                        <button class="btn-primary" onclick="savePlanSettings(${index})">Save Package Details</button>
+                    </div>
+                `;
+            });
+        };
+
+        window.savePlanSettings = async (index) => {
+            const name = document.getElementById(`admPlanName_${index}`).value;
+            const price = parseInt(document.getElementById(`admPlanPrice_${index}`).value);
+            const daily = parseInt(document.getElementById(`admPlanDaily_${index}`).value);
+            const total = parseInt(document.getElementById(`admPlanTotal_${index}`).value);
+            const isPopular = document.getElementById(`admPlanPopular_${index}`).value === "true";
+
+            loader.classList.remove('hidden');
+            try {
+                await update(ref(db, `settings/plans/${index}`), {
+                    name, price, daily, total, isPopular
+                });
+                alert(`${name} updated successfully!`);
+                setTimeout(() => {
+                    loadAdminPlans();
+                }, 500);
+            } catch(e) {
+                alert(e.message);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        // ADMIN DEPOSITS HANDLING
+        window.loadAdminDeposits = async () => {
+            const list = document.getElementById('adminPendingDeposits');
+            list.innerHTML = 'Loading...';
+            const snap = await get(ref(db, 'deposits'));
+            let html = '';
+            if(snap.exists()) {
+                snap.forEach(child => {
+                    let d = child.val();
+                    let did = child.key;
+                    let uName = (allUsersCache[d.uid] && allUsersCache[d.uid].name) ? allUsersCache[d.uid].name : 'Unknown User';
+                    
+                    if(d.status === 'Pending') {
+                        html += `
+                        <div class="user-row" style="border-left: 4px solid #00c853;">
+                            <p><b>User:</b> ${uName}</p>
+                            <p><b>Plan:</b> ${d.planName} (Rs ${d.amount})</p>
+                            <p><b>Sender:</b> ${d.senderName} (${d.senderNumber})</p>
+                            <p><b>Trx ID:</b> ${d.trxId}</p>
+                            <div style="margin-top:10px; display:flex; gap:10px;">
+                                <button onclick="approveDeposit('${did}', '${d.uid}', ${d.amount}, ${d.planDaily})" style="background:green;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Approve</button>
+                                <button onclick="rejectDeposit('${did}', '${d.uid}', ${d.amount})" style="background:red;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Reject</button>
+                            </div>
+                        </div>`;
+                    }
+                });
+            }
+            list.innerHTML = html || 'No pending deposits.';
+        };
+
+        window.approveDeposit = async (did, uid, amount, daily) => {
+            if(!confirm("Approve this deposit? The plan will activate for the user for 55 days.")) return;
+            let uSnap = await get(ref(db, 'users/' + uid));
+            let u = uSnap.val();
+            let newInvest = (u.totalInvest || 0) + amount;
+            let newDaily = (u.planDailyProfit || 0) + daily;
+            let pDep = (u.pendingDep || 0) - amount; if(pDep < 0) pDep = 0;
+            
+            let expiryTime = Date.now() + (55 * 24 * 60 * 60 * 1000); 
+            let commPercent = globalSettings.commission !== undefined ? globalSettings.commission : 6;
+
+            if(u.totalInvest === 0 && u.referredByCode) {
+                let allUsersSnap = await get(ref(db, 'users'));
+                let allUsers = allUsersSnap.val();
+                for(let key in allUsers) {
+                    if(allUsers[key].inviteCode === u.referredByCode) {
+                        let referrer = allUsers[key];
+                        let comm = amount * (commPercent / 100);
+                        await update(ref(db, 'users/' + key), {
+                            balance: (referrer.balance || 0) + comm,
+                            teamActive: (referrer.teamActive || 0) + 1
+                        });
+                        break;
+                    }
+                }
+            } else if (u.totalInvest > 0 && u.referredByCode) {
+                let allUsersSnap = await get(ref(db, 'users'));
+                let allUsers = allUsersSnap.val();
+                for(let key in allUsers) {
+                    if(allUsers[key].inviteCode === u.referredByCode) {
+                        let referrer = allUsers[key];
+                        let comm = amount * (commPercent / 100);
+                        await update(ref(db, 'users/' + key), {
+                            balance: (referrer.balance || 0) + comm
+                        });
+                        break;
+                    }
+                }
+            }
+            
+            await update(ref(db, 'users/' + uid), { 
+                totalInvest: newInvest, 
+                planDailyProfit: newDaily, 
+                pendingDep: pDep,
+                planExpiryDate: expiryTime
+            });
+            await update(ref(db, 'deposits/' + did), { status: 'Approved' });
+            alert("Deposit Approved! Plan Activated.");
+            openAdminPanel();
+        };
+
+        window.rejectDeposit = async (did, uid, amount) => {
+            if(!confirm("Reject this deposit?")) return;
+            let uSnap = await get(ref(db, 'users/' + uid));
+            let u = uSnap.val();
+            let pDep = (u.pendingDep || 0) - amount; if(pDep < 0) pDep = 0;
+            
+            await update(ref(db, 'users/' + uid), { pendingDep: pDep });
+            await update(ref(db, 'deposits/' + did), { status: 'Rejected' });
+            alert("Deposit Rejected!");
+            openAdminPanel();
+        };
+
+        // ADMIN WITHDRAWALS HANDLING
+        window.loadAdminWithdraws = async () => {
+            const list = document.getElementById('adminPendingWithdraws');
+            list.innerHTML = 'Loading...';
+            const snap = await get(ref(db, 'withdrawals'));
+            let html = '';
+            let totalPendingW = 0;
+            if(snap.exists()) {
+                snap.forEach(child => {
+                    let w = child.val();
+                    let wid = child.key;
+                    let uName = (allUsersCache[w.uid] && allUsersCache[w.uid].name) ? allUsersCache[w.uid].name : 'Unknown User';
+                    
+                    if(w.status === 'Pending') {
+                        totalPendingW += w.amount;
+                        html += `
+                        <div class="user-row" style="border-left: 4px solid #e53935;">
+                            <p><b>User:</b> ${uName}</p>
+                            <p><b>Method:</b> ${w.method}</p>
+                            <p><b>Account:</b> ${w.accName} (${w.accNum})</p>
+                            <p><b>Amount Requested:</b> Rs ${w.amount}</p>
+                            <div style="margin-top:10px; display:flex; gap:10px;">
+                                <button onclick="approveWithdraw('${wid}', '${w.uid}', ${w.amount})" style="background:green;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Approve</button>
+                                <button onclick="rejectWithdraw('${wid}', '${w.uid}', ${w.amount})" style="background:red;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Reject & Refund</button>
+                            </div>
+                        </div>`;
+                    }
+                });
+            }
+            list.innerHTML = html || 'No pending withdrawals.';
+            document.getElementById('st_pwith').innerText = "Rs " + totalPendingW.toFixed(0);
+        };
+
+        window.approveWithdraw = async (wid, uid, amount) => {
+            if(!confirm("Approve this withdrawal?")) return;
+            let uSnap = await get(ref(db, 'users/' + uid));
+            let u = uSnap.val();
+            let pWith = (u.pendingWith || 0) - amount; if(pWith < 0) pWith = 0;
+            let tWith = (u.totalWith || 0) + amount;
+            
+            await update(ref(db, 'users/' + uid), { pendingWith: pWith, totalWith: tWith });
+            await update(ref(db, 'withdrawals/' + wid), { status: 'successful withdraw  ' });
+            alert("Withdrawal Approved!");
+            openAdminPanel();
+        };
+
+        window.rejectWithdraw = async (wid, uid, amount) => {
+            if(!confirm("Reject this withdrawal and refund the user?")) return;
+            let uSnap = await get(ref(db, 'users/' + uid));
+            let u = uSnap.val();
+            let pWith = (u.pendingWith || 0) - amount; if(pWith < 0) pWith = 0;
+            let bal = (u.balance || 0) + amount;
+            
+            await update(ref(db, 'users/' + uid), { pendingWith: pWith, balance: bal });
+            await update(ref(db, 'withdrawals/' + wid), { status: 'Rejected' });
+            alert("Withdrawal Rejected & Amount Refunded!");
+            openAdminPanel();
+        };
+
+        // ADMIN CONFIGURATIONS SAVING SYSTEM
+        window.savePaymentSettings = async () => {
+            const method = document.getElementById('admPayMethod').value;
+            const number = document.getElementById('admPayNumber').value;
+            const name = document.getElementById('admPayName').value;
+
+            loader.classList.remove('hidden');
+            try {
+                await update(ref(db, 'settings/payment'), { method, number, name });
+                alert("Payment details successfully updated!");
+            } catch(e) {
+                alert(e.message);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        window.saveCommissionSettings = async () => {
+            const commissionVal = parseFloat(document.getElementById('admCommission').value);
+            if (isNaN(commissionVal)) return alert("Please enter a valid numeric value!");
+
+            loader.classList.remove('hidden');
+            try {
+                await update(ref(db, 'settings'), { commission: commissionVal });
+                alert(`Commission successfully changed to ${commissionVal}%!`);
+            } catch(e) {
+                alert(e.message);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        window.saveRulebookSettings = async () => {
+            const title = document.getElementById('admRbTitle').value;
+            const subtitle = document.getElementById('admRbSubtitle').value;
+            const rules = document.getElementById('admRbRules').value;
+            const link = document.getElementById('admRbLink').value;
+            
+            await update(ref(db, 'settings/rulebook'), { title, subtitle, rules, link });
+            alert("Rulebook Updated Successfully! All users will see the new rules.");
+        };
+
+        window.saveAdminSettings = async () => {
+            const wa = document.getElementById('admWA').value;
+            const fb = document.getElementById('admFB').value;
+            const insta = document.getElementById('admInsta').value;
+            const web = document.getElementById('admWeb').value;
+            const wCond = document.getElementById('admWithCond').value;
+            
+            await update(ref(db, 'settings'), { whatsapp: wa, facebook: fb, instagram: insta, website: web, withdrawCondition: wCond });
+            alert("App Settings Updated Successfully!");
+        };
+
+        window.saveCapAdminSettings = async () => {
+            const simpleSize = parseInt(document.getElementById('admCapSimpleSize').value) || 4;
+            const ultraSize = parseInt(document.getElementById('admCapUltraSize').value) || 6;
+            const timerValue = parseFloat(document.getElementById('admCapTimerValue').value) || 48;
+            const timerUnit = document.getElementById('admCapTimerUnit').value;
+
+            if (simpleSize < 1 || simpleSize > 8) {
+                return alert("Simple pool size must be set between 1 and 8 [1].");
+            }
+            if (ultraSize < 1 || ultraSize > 12) {
+                return alert("Ultra pool size must be set between 1 and 12 [1].");
+            }
+
+            let durationMinutes = timerValue;
+            if (timerUnit === 'hours') {
+                durationMinutes = timerValue * 60;
+            }
+
+            if (durationMinutes < 1 || durationMinutes > 5760) {
+                return alert("Timer configuration must be between 1 minute and 96 hours [1].");
+            }
+
+            loader.classList.remove('hidden');
+            try {
+                await update(ref(db, 'settings/cap_settings'), {
+                    simpleSize,
+                    ultraSize,
+                    durationMinutes
+                });
+                alert("CAP Settings successfully updated!");
+            } catch(e) {
+                alert("Error updating settings: " + e.message);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        window.saveEarningStatus = async () => {
+            const stat = document.getElementById('admStopEarn').value;
+            const reason = document.getElementById('admStopReason').value;
+            await update(ref(db, 'settings'), { earningStopped: stat, earningStopReason: reason });
+            alert("Global Earning Rules Updated!");
+        };
+
+        window.adminCreatePromo = async () => {
+            const c = document.getElementById('admPromoCode').value.toUpperCase();
+            const a = parseInt(document.getElementById('admPromoAmt').value);
+            if(!c || !a) return alert("Fill promo fields");
+            await set(ref(db, 'promos/' + c), { amount: a, active: true });
+            alert("Promo Code Created!");
+            document.getElementById('admPromoCode').value = '';
+            document.getElementById('admPromoAmt').value = '';
+        };
+
+        window.adminCreateCSP = async () => {
+            const code = document.getElementById('admCspCode').value.trim().toUpperCase();
+            const amount = parseFloat(document.getElementById('admCspAmt').value);
+            const hours = parseFloat(document.getElementById('admCspExpiry').value);
+
+            if(!code || isNaN(amount)) return alert("Fill CSP fields properly!");
+
+            let expiryTime = null;
+            if(!isNaN(hours) && hours > 0) {
+                expiryTime = Date.now() + (hours * 60 * 60 * 1000);
+            }
+
+            await set(ref(db, 'csps/' + code), {
+                amount: amount,
+                active: true,
+                expiryTime: expiryTime,
+                createdAt: Date.now()
+            });
+
+            alert(`CSP Code: ${code} generated successfully!`);
+            document.getElementById('admCspCode').value = '';
+            document.getElementById('admCspAmt').value = '';
+            document.getElementById('admCspExpiry').value = '';
+        };
+
+        window.adjustGlobalCreditScore = async () => {
+            const adjustAmt = parseFloat(document.getElementById('admGlobalCsAmt').value);
+            if(isNaN(adjustAmt)) return alert("Please enter a valid number!");
+
+            if(!confirm(`Apply ${adjustAmt >= 0 ? '+' : ''}${adjustAmt}% adjustment to ALL users?`)) return;
+
+            loader.classList.remove('hidden');
+            try {
+                const snap = await get(ref(db, 'users'));
+                if(snap.exists()) {
+                    let users = snap.val();
+                    let updates = {};
+                    for (let uid in users) {
+                        let curScore = users[uid].creditScore !== undefined ? users[uid].creditScore : 100;
+                        let newScore = curScore + adjustAmt;
+                        if(newScore > 100) newScore = 100;
+                        if(newScore < 0) newScore = 0;
+
+                        updates[`users/${uid}/creditScore`] = newScore;
+                        
+                        if(newScore <= 25) {
+                            if(!users[uid].scoreThresholdTime) {
+                                updates[`users/${uid}/scoreThresholdTime`] = Date.now();
+                            }
+                        } else {
+                            updates[`users/${uid}/scoreThresholdTime`] = null;
+                        }
+                    }
+                    await update(ref(db), updates);
+                    alert("Credit Score Adjusted for all Users successfully!");
+                    document.getElementById('admGlobalCsAmt').value = '';
+                    openAdminPanel();
+                } else {
+                    alert("No users found to update!");
+                }
+            } catch(e) {
+                alert("Error: " + e.message);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        window.loadAdminUsers = async () => {
+            const list = document.getElementById('adminUserList');
+            list.innerHTML = 'Fetching users securely...';
+            try {
+                let html = "";
+                let totalUsers = 0;
+                let totalBal = 0;
+                let totalInv = 0;
+
+                for (let uid in allUsersCache) {
+                    let u = allUsersCache[uid];
+                    totalUsers++;
+                    totalBal += (u.balance || 0);
+                    totalInv += (u.totalInvest || 0);
+
+                    let blockedStatus = u.isBlocked ? `<span style="color:red; font-weight:bold;">BLOCKED</span>` : `<span style="color:green; font-weight:bold;">ACTIVE</span>`;
+                    let bal = parseFloat(u.balance || 0).toFixed(0);
+                    let inv = u.totalInvest || 0;
+                    let pass = u.password || 'Hidden';
+                    let phone = u.phone || 'Not Bound';
+                    let cs = u.creditScore !== undefined ? u.creditScore.toFixed(3) : '100.000';
+                    let uid8Val = u.uid8 || 'None';
+
+                    html += `
+                    <div class="user-row">
+                        <p><b>Name:</b> ${u.name || 'Unknown'} (${blockedStatus})</p>
+                        <p><b>Phone:</b> ${phone} | <b>Pass:</b> ${pass}</p>
+                        <p><b>CAP UID:</b> ${uid8Val} | <b>Bal:</b> Rs ${bal} | <b>Invest:</b> Rs ${inv} | <b>Credit:</b> ${cs}%</p>
+                        <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+                            <button onclick="editUserBalance('${uid}')" style="background:#0d47a1;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Edit Balance</button>
+                            ${!u.isBlocked ? `<button onclick="blockUser('${uid}', prompt('Reason for block?'))" style="background:orange;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Block</button>` : `<button onclick="unblockUser('${uid}')" style="background:green;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Unblock</button>`}
+                            <button onclick="deleteUser('${uid}')" style="background:#b71c1c;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;">Delete User</button>
+                        </div>
+                    </div>`;
+                }
+                list.innerHTML = html || "No users found.";
+                
+                document.getElementById('st_users').innerText = totalUsers;
+                document.getElementById('st_bal').innerText = "Rs " + totalBal.toFixed(0);
+                document.getElementById('st_inv').innerText = "Rs " + totalInv.toFixed(0);
+
+            } catch (error) {
+                list.innerHTML = `<span style="color:red;">Error fetching users: ${error.message}</span>`;
+            }
+        };
+
+        window.editUserBalance = async (uid) => {
+            let action = prompt("Enter amount to add (use minus '-' to deduct)\nExample: 500 or -500");
+            if(action === null || action === "") return;
+            let val = parseFloat(action);
+            if(isNaN(val)) return alert("Invalid Amount!");
+            
+            let uSnap = await get(ref(db, 'users/' + uid));
+            let u = uSnap.val();
+            let newBal = (u.balance || 0) + val;
+            if(newBal < 0) newBal = 0;
+
+            if(confirm(`User's current balance is Rs ${(u.balance || 0).toFixed(2)}.\nNew Balance will be Rs ${newBal.toFixed(2)}.\nAre you sure?`)) {
+                await update(ref(db, 'users/' + uid), { balance: newBal });
+                alert("Balance updated successfully!");
+                openAdminPanel();
+            }
+        };
+
+        window.blockUser = async (uid, reason) => {
+            if(!reason) reason = "Violation";
+            await update(ref(db, 'users/' + uid), { isBlocked: true, blockReason: reason });
+            alert("User Blocked!");
+            openAdminPanel();
+        };
+
+        window.unblockUser = async (uid) => {
+            await update(ref(db, 'users/' + uid), { isBlocked: false, blockReason: "" });
+            alert("User Unblocked!");
+            openAdminPanel();
+        };
+
+        window.deleteUser = async (uid) => {
+            if(confirm("DANGER: Are you sure you want to permanently delete this user?\nThis will erase their profile and money from the database!")) {
+                try {
+                    await set(ref(db, 'users/' + uid), null);
+                    alert("User deleted permanently from Database!");
+                    openAdminPanel();
+                } catch (error) {
+                    alert("Failed to delete user: " + error.message);
+                }
+            }
+        };
+    </script>
+</body>
+</html>
